@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quiz World</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#6ee7b7;
+      --glass: rgba(255,255,255,0.04);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:20px;}
+    body{
+      margin:0; background:
+      radial-gradient(1200px 600px at 10% 10%, rgba(110,231,183,0.08), transparent 8%),
+      radial-gradient(1200px 600px at 90% 90%, rgba(99,102,241,0.06), transparent 10%),
+      var(--bg); color:#e6eef8;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      display:flex; align-items:center; justify-content:center; padding-top:250px;
+    }
+
+    .container{
+      width:100%; max-width:1100px; margin:0 auto;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      border-radius:14px; padding:22px; box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    }
+
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      margin-bottom:18px;
+    }
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{
+      width:56px; height:56px; display:grid; place-items:center; border-radius:12px;
+      background:linear-gradient(135deg, rgba(110,231,183,0.12), rgba(99,102,241,0.08));
+      border:1px solid rgba(255,255,255,0.03); font-weight:700; color:var(--accent);
+    }
+    h1{font-size:20px; margin:0}
+    p.lead{margin:0; color:var(--muted); font-size:13px}
+
+    /* Home - categories */
+    .grid{
+      display:grid; gap:14px;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border-radius:12px; padding:14px; cursor:pointer; display:flex; gap:12px; align-items:center;
+      border:1px solid rgba(255,255,255,0.03); transition:transform .18s ease, box-shadow .18s;
+    }
+    .card:hover{ transform:translateY(-6px); box-shadow:0 14px 24px rgba(2,6,23,0.6) }
+    .cat-img{width:64px; height:64px; border-radius:10px; display:grid; place-items:center; font-size:30px; }
+    .cat-info{flex:1}
+    .cat-info h3{margin:0; font-size:15px}
+    .cat-info p{margin:6px 0 0; font-size:13px; color:var(--muted)}
+
+    /* level selection */
+    .levels{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+    .level{
+      padding:10px 12px; border-radius:10px; background:var(--glass); cursor:pointer; color:var(--muted);
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .level:hover{transform:translateY(-4px)}
+    .level[data-active="true"]{background:linear-gradient(90deg, rgba(110,231,183,0.08), rgba(99,102,241,0.06)); color:var(--accent); border-color:rgba(110,231,183,0.14)}
+
+    /* quiz view */
+    .quiz{
+      display:flex; flex-direction:column; gap:12px;
+    }
+    .meta{display:flex; justify-content:space-between; align-items:center; gap:12px}
+    .progress{height:10px; background:rgba(255,255,255,0.04); border-radius:999px; overflow:hidden; flex:1}
+    .progress > i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--accent), #63b3ff); transition:width .36s ease}
+    .score-badge{min-width:88px; text-align:center; color:var(--muted); font-size:13px}
+
+    .question-card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:18px; border-radius:12px; border:1px solid rgba(255,255,255,0.03);
+    }
+    .q-title{font-weight:600; margin:0 0 10px}
+    .options{display:grid; gap:10px}
+    .option{
+      padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.02); cursor:pointer; border:1px solid rgba(255,255,255,0.02);
+      display:flex; align-items:center; gap:10px;
+    }
+    .option:hover{transform:translateY(-4px)}
+    .option.selected{outline:2px solid rgba(110,231,183,0.14); background:linear-gradient(90deg, rgba(110,231,183,0.04), transparent)}
+    .option.correct{background:linear-gradient(90deg, rgba(110,231,183,0.12), transparent); border-color:rgba(110,231,183,0.16)}
+    .option.wrong{background:linear-gradient(90deg, rgba(239,68,68,0.08), transparent); border-color:rgba(239,68,68,0.12)}
+
+    .controls{display:flex; gap:10px; justify-content:flex-end; margin-top:12px}
+    button.btn{
+      padding:10px 14px; border-radius:10px; border:0; cursor:pointer; font-weight:600;
+      background:linear-gradient(90deg,var(--accent), #63b3ff); color:#002a22;
+    }
+    button.ghost{
+      background:transparent; border:1px solid; border-radius:7px; rgba(255,255,255,0.06); color:var(--muted);
+    }
+
+    /* result */
+    .result{
+      text-align:center; padding-bottom:24px;
+    }
+    .big-score{font-size:48px; font-weight:800; margin:6px 0}
+    .small{color:var(--muted)}
+
+    footer{display:flex; justify-content:space-between; align-items:center; margin-top:16px; color:var(--muted); font-size:13px}
+
+    @media (max-width:640px){
+      .brand h1{font-size:18px}
+      .cat-img{width:56px;height:56px}
+      header{flex-direction:column; align-items:flex-start; gap:8px}
+    }
+    .result{
+      padding-top: 230px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo">QW</div>
+        <div>
+          <h1>Quiz World</h1>
+          <p class="lead">Pick a category, choose a level and test your knowledge — up to 20 questions per level.</p>
+        </div>
+      </div>
+      <div>
+        <button class="ghost" id="homeBtn">Home</button>
+      </div>
+    </header>
+
+    <!-- Home / Categories -->
+    <main id="view">
+      <!-- Grid inserted by JS -->
+    </main>
+
+    <footer>
+      <div id="footerInfo">Select a category to start</div>
+    </footer>
+  </div>
+
+  <script>
+    // Data structure: categories -> levels -> questions
+    // Each question: {q: 'text', options: ['a','b','c','d'], a: index}
+    const CATEGORIES = [
+      {
+        id: 'science', name: 'Science', img: '🔬',
+        levels: {
+          beginner: [
+            {q:'What gas do plants take in to make food?', options:['Oxygen','Carbon dioxide','Nitrogen','Hydrogen'], a:1},
+            {q:'Which planet is known as the Red Planet?', options:['Earth','Mars','Venus','Jupiter'], a:1},
+            {q:'Water freezes at what temperature (°C)?', options:['0','100','-10','25'], a:0},
+            {q:'The center of an atom is called?', options:['Electron','Proton','Nucleus','Orbit'], a:2},
+            {q:'What organ pumps blood around the body?', options:['Lungs','Brain','Heart','Liver'], a:2},
+            {q:'Light travels fastest through which?', options:['Air','Water','Vacuum','Glass'], a:2}
+          ],
+          intermediate: [
+            {q:'What force keeps planets in orbit around the Sun?', options:['Magnetism','Gravity','Friction','Electricity'], a:1},
+            {q:'H2O is the chemical formula for what?', options:['Hydrogen peroxide','Salt','Water','Oxygen'], a:2},
+            {q:'What part of cell contains genetic information?', options:['Mitochondria','Cell membrane','Nucleus','Ribosome'], a:2},
+            {q:'Which simple machine is a ramp an example of?', options:['Wheel','Lever','Inclined plane','Pulley'], a:2},
+            {q:'Sound needs what to travel?', options:['No medium','Medium like air','Vacuum','Light'], a:1},
+            {q:'Which vitamin is produced when skin is exposed to sunlight?', options:['A','C','D','K'], a:2}
+          ],
+          advanced: [
+            {q:'What is the SI unit of electric current?', options:['Volt','Ampere','Ohm','Watt'], a:1},
+            {q:'Which process converts glucose into ATP in absence of oxygen?', options:['Photosynthesis','Fermentation','Respiration','Osmosis'], a:1},
+            {q:'What particle has negligible mass and orbits the nucleus?', options:['Proton','Neutron','Electron','Quark'], a:2},
+            {q:'Which law relates pressure and volume of a gas at constant temperature?', options:['Hookeʼs law','Boyleʼs law','Newtonʼs law','Ohmʼs law'], a:1},
+            {q:'Which structure carries impulses away from neuron cell body?', options:['Dendrite','Axon','Synapse','Nucleus'], a:1},
+            {q:'What is the term for species evolving from a common ancestor?', options:['Convergence','Divergence','Speciation','Dominance'], a:2}
+          ]
+        }
+      },
+      {
+        id: 'history', name: 'History', img: '📜',
+        levels: {
+          beginner: [
+            {q:'Who was the first President of the United States?', options:['Abraham Lincoln','George Washington','Thomas Jefferson','John Adams'], a:1},
+            {q:'The Great Wall is primarily located in which country?', options:['India','China','Egypt','Mexico'], a:1},
+            {q:'Which ancient civilization built the pyramids?', options:['Romans','Greeks','Egyptians','Aztecs'], a:2},
+            {q:'What year did World War II end?', options:['1945','1939','1918','1963'], a:0},
+            {q:'Who discovered America in 1492 (commonly credited)?', options:['Leif Erikson','Christopher Columbus','Marco Polo','Vasco da Gama'], a:1},
+            {q:'Which invention helped start the Industrial Revolution?', options:['Internet','Steam engine','Smartphone','Airplane'], a:1}
+          ],
+          intermediate: [
+            {q:'The Renaissance began in which country?', options:['France','Italy','England','Spain'], a:1},
+            {q:'Which empire was ruled by Genghis Khan?', options:['Mongol Empire','Roman Empire','Ottoman Empire','Persian Empire'], a:0},
+            {q:'Who was the famous civil rights leader who gave “I Have a Dream” speech?', options:['Malcolm X','Martin Luther King Jr.','Rosa Parks','Nelson Mandela'], a:1},
+            {q:'The French Revolution began in which century?', options:['16th','17th','18th','19th'], a:2},
+            {q:'Which wall fell in 1989 signaling the end of Cold War division?', options:['Hadrian’s Wall','Berlin Wall','Great Wall','Western Wall'], a:1},
+            {q:'Who wrote the Declaration of Independence (primary author)?', options:['Benjamin Franklin','John Hancock','Thomas Jefferson','James Madison'], a:2}
+          ],
+          advanced: [
+            {q:'Which treaty ended World War I?', options:['Treaty of Versailles','Treaty of Paris','Treaty of Tordesillas','Treaty of Utrecht'], a:0},
+            {q:'The Meiji Restoration occurred in which country?', options:['China','Japan','Korea','Thailand'], a:1},
+            {q:'Which empire was centered in modern-day Turkey and lasted until 1922?', options:['Austro-Hungarian','Ottoman','Byzantine','Mughal'], a:1},
+            {q:'Who led the Bolshevik Revolution in 1917?', options:['Joseph Stalin','Vladimir Lenin','Leon Trotsky','Nicholas II'], a:1},
+            {q:'Which philosopher wrote "The Prince"?', options:['Kant','Machiavelli','Plato','Descartes'], a:1},
+            {q:'What was the Silk Road primarily used for?', options:['Religion','Trade','War','Farming'], a:1}
+          ]
+        }
+      },
+      {
+        id: 'sports', name: 'Sports', img: '🏆',
+        levels: {
+          beginner: [
+            {q:'How many players are on a soccer team on the field?', options:['9','10','11','12'], a:2},
+            {q:'In basketball, how many points is a free throw worth?', options:['1','2','3','4'], a:0},
+            {q:'Which sport uses a racket and shuttlecock?', options:['Tennis','Badminton','Squash','Table tennis'], a:1},
+            {q:'How long is an Olympic swimming pool (meters)?', options:['25','50','75','100'], a:1},
+            {q:'Which sport has the Super Bowl?', options:['Baseball','Basketball','American Football','Ice Hockey'], a:2},
+            {q:'In tennis, what is a score of zero called?', options:['Love','Nil','Zero','Blank'], a:0}
+          ],
+          intermediate: [
+            {q:'How many sets in a typical men’s Grand Slam tennis match?', options:['3','5','7','4'], a:1},
+            {q:'Which country has won the most World Cups (soccer)?', options:['Germany','Argentina','Brazil','Italy'], a:2},
+            {q:'In golf, what is “par”?', options:['A score under average','Average expected strokes','Hole in one','Penalty'], a:1},
+            {q:'Which position in baseball throws the pitch?', options:['Catcher','Shortstop','Pitcher','First baseman'], a:2},
+            {q:'What is an “alley-oop” associated with?', options:['Basketball','Soccer','Tennis','Baseball'], a:0},
+            {q:'In which sport do teams score “tries”?', options:['Rugby','Cricket','Hockey','Volleyball'], a:0}
+          ],
+          advanced: [
+            {q:'Which tennis tournament is played on clay?', options:['Wimbledon','US Open','Roland Garros','Australian Open'], a:2},
+            {q:'Which country hosted the 2016 Summer Olympics?', options:['China','Brazil','UK','Russia'], a:1},
+            {q:'What is the maximum score in a single frame of ten-pin bowling?', options:['200','300','150','100'], a:1},
+            {q:'Which cycling race is known as the “Tour”?', options:['Vuelta a España','Giro d’Italia','Tour de France','Critérium du Dauphiné'], a:2},
+            {q:'In Formula 1, how many wheels are on a car?', options:['2','3','4','6'], a:2},
+            {q:'Which baseball play results in three outs in one play?', options:['Double play','Triple play','Home run','Strikeout'], a:1}
+          ]
+        }
+      },
+      {
+        id: 'tech', name: 'Technology', img: '💻',
+        levels: {
+          beginner: [
+            {q:'What does "CPU" stand for?', options:['Central Performance Unit','Central Processing Unit','Computer Personal Unit','Central Power Unit'], a:1},
+            {q:'HTML is primarily used to structure what?', options:['Databases','Web pages','Spreadsheets','Operating systems'], a:1},
+            {q:'Which device is used to point and click on a computer?', options:['Keyboard','Monitor','Mouse','Printer'], a:2},
+            {q:'What is the brain of a computer called?', options:['Hard drive','CPU','Keyboard','GPU'], a:1},
+            {q:'Which language is commonly used for web styling?', options:['Python','CSS','C++','Ruby'], a:1},
+            {q:'What does “Wi‑Fi” enable?', options:['Wired networking','Wireless networking','Printing','Graphics processing'], a:1}
+          ],
+          intermediate: [
+            {q:'Which is a runtime environment for JavaScript outside browser?', options:['Node.js','Django','Flask','Rails'], a:0},
+            {q:'What does "API" stand for?', options:['Application Programming Interface','Applied Program Internet','Auto Proc Input','Advanced Protocol Interface'], a:0},
+            {q:'Which is a NoSQL database?', options:['MySQL','PostgreSQL','MongoDB','SQLite'], a:2},
+            {q:'What does “HTTP” relate to?', options:['Email','File storage','Web communication','Printing'], a:2},
+            {q:'What is open-source software?', options:['Proprietary','Closed','Source available to public','Encrypted'], a:2},
+            {q:'What kind of memory is non-volatile and stores data permanently?', options:['RAM','Cache','ROM','Registers'], a:2}
+          ],
+          advanced: [
+            {q:'What is a common purpose of a Git branch?', options:['Running tests','Separating features/changes','Formatting code','Compiling binaries'], a:1},
+            {q:'Which algorithmic complexity is better: O(n) or O(n^2)?', options:['O(n^2)','O(n)','Same','Impossible to compare'], a:1},
+            {q:'What does “containerization” (e.g., Docker) primarily provide?', options:['Hardware virtualization','Isolated runtime environments','Faster CPUs','Permanent storage'], a:1},
+            {q:'What is the main idea of responsive web design?', options:['Single fixed layout','Layouts adapt to screen size','Only mobile-first apps','Separate websites per device'], a:1},
+            {q:'Which protocol secures web traffic with encryption?', options:['HTTP','FTP','HTTPS','TCP'], a:2},
+            {q:'What is continuous integration (CI)?', options:['Manual deployment','Merging code frequently with automated builds/tests','Code formatting','Static hosting'], a:1}
+          ]
+        }
+      }
+    ];
+
+    const MAX_QUESTIONS = 20; // UI supports up to 20; adjust data arrays to add more
+
+    // App state
+    let state = {
+      screen: 'home', // home, levels, quiz, result
+      category: null,
+      level: null,
+      questions: [],
+      current: 0,
+      score: 0,
+      selectedIndex: null,
+      answers: [] // store chosen indices
+    };
+
+    const view = document.getElementById('view');
+    const footerInfo = document.getElementById('footerInfo');
+    document.getElementById('homeBtn').addEventListener('click', showHome);
+
+    function showHome(){
+      state.screen = 'home';
+      state.category = null;
+      state.level = null;
+      state.questions = [];
+      state.current = 0;
+      state.score = 0;
+      state.selectedIndex = null;
+      state.answers = [];
+      footerInfo.textContent = 'Select a category to start';
+      renderHome();
+    }
+
+    function renderHome(){
+      const html = document.createElement('div');
+      html.innerHTML = `
+        <div class="grid" id="cats"></div>
+      `;
+      view.innerHTML = '';
+      view.appendChild(html);
+
+      const grid = document.getElementById('cats');
+      CATEGORIES.forEach(cat => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="cat-img">${cat.img}</div>
+          <div class="cat-info">
+            <h3>${cat.name}</h3>
+            <p>${Object.keys(cat.levels).length} levels · up to ${MAX_QUESTIONS} q</p>
+            <div class="levels" style="margin-top:8px">
+              <div class="level">Beginner</div>
+              <div class="level">Intermediate</div>
+              <div class="level">Advanced</div>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', ()=> showLevels(cat.id));
+        grid.appendChild(card);
+      });
+    }
+
+    function showLevels(catId){
+      const cat = CATEGORIES.find(c=>c.id===catId);
+      if(!cat) return showHome();
+      state.screen='levels';
+      state.category = cat;
+      footerInfo.textContent = `Category: ${cat.name}`;
+      // build level selection UI
+      view.innerHTML = `
+        <div style="display:flex; gap:18px; align-items:center; margin-bottom:14px">
+          <div style="display:flex; gap:12px; align-items:center">
+            <div class="cat-img" style="width:80px;height:80px;font-size:36px">${cat.img}</div>
+            <div>
+              <h2 style="margin:0 0 6px">${cat.name}</h2>
+              <div style="color:var(--muted)">Choose a difficulty level</div>
+            </div>
+          </div>
+          <div style="margin-left:auto;">
+            <button class="ghost" id="backToHome">Back</button>
+          </div>
+        </div>
+
+        <div class="levels">
+          <div class="level" data-level="beginner">Beginner</div>
+          <div class="level" data-level="intermediate">Intermediate</div>
+          <div class="level" data-level="advanced">Advanced</div>
+        </div>
+
+        <div style="margin-top:18px; color:var(--muted)">
+          Tip: Each level contains sample questions. Modify the JS data arrays to add up to ${MAX_QUESTIONS} items per level.
+        </div>
+      `;
+      document.getElementById('backToHome').addEventListener('click', showHome);
+      [...view.querySelectorAll('.level')].forEach(el=>{
+        el.addEventListener('click', ()=> startQuiz(cat, el.getAttribute('data-level')));
+      });
+    }
+
+    function startQuiz(cat, levelKey){
+      state.screen='quiz';
+      state.level = levelKey;
+      // clone questions and limit to MAX_QUESTIONS if desired
+      let pool = (cat.levels[levelKey] || []).slice();
+      if(pool.length === 0){
+        alert('No questions available for this level.');
+        return showLevels(cat.id);
+      }
+      // shuffle and cap
+      pool = shuffle(pool).slice(0, Math.min(pool.length, MAX_QUESTIONS));
+      state.questions = pool;
+      state.current = 0;
+      state.score = 0;
+      state.selectedIndex = null;
+      state.answers = new Array(pool.length).fill(null);
+      footerInfo.textContent = `${cat.name} · ${capitalize(levelKey)} (${pool.length} q)`;
+      renderQuiz();
+    }
+
+    function renderQuiz(){
+      const qcount = state.questions.length;
+      const qidx = state.current;
+      const q = state.questions[qidx];
+      const progressPct = Math.round((qidx / qcount) * 100);
+      view.innerHTML = `
+        <div class="quiz">
+          <div class="meta">
+            <div style="display:flex; gap:12px; align-items:center">
+              <div style="font-weight:700">${state.category.name}</div>
+              <div style="color:var(--muted); font-size:13px">${capitalize(state.level)}</div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center;width:100%;">
+              <div class="progress" aria-hidden><i style="width:${progressPct}%;"></i></div>
+              <div class="score-badge">${qidx+1}/${qcount}</div>
+            </div>
+          </div>
+
+          <div class="question-card">
+            <div class="q-title">Q${qidx+1}. ${q.q}</div>
+            <div class="options" id="options"></div>
+            <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center">
+              <div style="color:var(--muted); font-size:13px">Choose the correct answer</div>
+              <div style="display:flex; gap:8px;">
+                <button class="ghost" id="prevBtn">Prev</button>
+                <button class="btn" id="submitBtn">Submit & Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const opts = document.getElementById('options');
+      q.options.forEach((opt, i)=>{
+        const el = document.createElement('div');
+        el.className = 'option';
+        el.innerHTML = `<div style="width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,0.03);display:grid;place-items:center;font-weight:700;color:var(--muted)">${String.fromCharCode(65+i)}</div>
+                        <div>${opt}</div>`;
+        if(state.answers[qidx] === i) el.classList.add('selected');
+        el.addEventListener('click', ()=> {
+          // select
+          state.selectedIndex = i;
+          // visual
+          [...opts.children].forEach(c=>c.classList.remove('selected'));
+          el.classList.add('selected');
+        });
+        opts.appendChild(el);
+      });
+
+      document.getElementById('prevBtn').addEventListener('click', ()=>{
+        if(state.current === 0) return;
+        state.current--;
+        state.selectedIndex = state.answers[state.current];
+        renderQuiz();
+      });
+
+      document.getElementById('submitBtn').addEventListener('click', ()=>{
+        if(state.selectedIndex === null){
+          alert('Please select an answer.');
+          return;
+        }
+        // record
+        state.answers[state.current] = state.selectedIndex;
+        // scoring immediate (count correct)
+        if(state.selectedIndex === state.questions[state.current].a){
+          state.score++;
+        }
+        // Move to next or finish
+        if(state.current < state.questions.length - 1){
+          state.current++;
+          state.selectedIndex = state.answers[state.current];
+          renderQuiz();
+        } else {
+          showResult();
+        }
+      });
+    }
+
+    function showResult(){
+      state.screen='result';
+      const total = state.questions.length;
+      const score = state.score;
+      const percent = Math.round((score/total)*100);
+      view.innerHTML = `
+        <div class="result">
+          <div style="font-size:14px;color:var(--muted)">Finished</div>
+          <div class="big-score">${score}/${total}</div>
+          <div class="small">${percent}% — ${interpretScore(percent)}</div>
+          <div style="margin-top:18px; display:flex; gap:12px; justify-content:center">
+            <button class="btn" id="playAgain">Play Again</button>
+            <button class="ghost" id="goHome">Home</button>
+          </div>
+
+          <div style="margin-top:18px; text-align:left; max-width:820px; margin-left:auto; margin-right:auto">
+            <h3 style="margin-bottom:10px">Review</h3>
+            <div id="reviewList"></div>
+          </div>
+        </div>
+      `;
+      document.getElementById('playAgain').addEventListener('click', ()=> {
+        // restart same category & level
+        startQuiz(state.category, state.level);
+      });
+      document.getElementById('goHome').addEventListener('click', showHome);
+
+      // build review
+      const review = document.getElementById('reviewList');
+      state.questions.forEach((q,i)=>{
+        const was = state.answers[i];
+        const correct = q.a;
+        const item = document.createElement('div');
+        item.style.padding='10px'; item.style.borderRadius='10px';
+        item.style.marginBottom='8px';
+        item.style.background='rgba(255,255,255,0.02)';
+        item.style.border = '1px solid rgba(255,255,255,0.03)';
+        item.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center">
+            <div style="font-weight:700">Q${i+1}. ${q.q}</div>
+            <div style="color:${was===correct? 'var(--accent)' : '#ff6b6b'}; font-weight:700">${was===correct? 'Correct' : 'Wrong'}</div>
+          </div>
+          <div style="margin-top:8px; color:var(--muted); font-size:14px">
+            Your answer: ${was!==null? q.options[was] : '<em>None</em>'} <br/>
+            Correct answer: ${q.options[correct]}
+          </div>
+        `;
+        review.appendChild(item);
+      });
+      footerInfo.textContent = `Result • ${state.category.name} ${capitalize(state.level)}`;
+    }
+
+    // Utilities
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    }
+    function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1) }
+    function interpretScore(p){
+      if(p===100) return 'Perfect! Quiz master!';
+      if(p>=80) return 'Excellent work!';
+      if(p>=60) return 'Nice job!';
+      if(p>=40) return 'Not bad — try again!';
+      return 'Keep practicing!';
+    }
+
+    // initialize
+    showHome();
+
+    // keyboard accessibility: number keys to pick options
+    window.addEventListener('keydown', (e)=>{
+      if(state.screen !== 'quiz') return;
+      const q = state.questions[state.current];
+      if(!q) return;
+      if(e.key.match(/^[1-9]$/)){
+        const idx = parseInt(e.key,10)-1;
+        if(idx < q.options.length){
+          state.selectedIndex = idx;
+          renderQuiz();
+        }
+      }
+      if(e.key === 'Enter'){
+        const submit = document.getElementById('submitBtn');
+        if(submit) submit.click();
+      }
+      if(e.key === 'Backspace' || e.key === 'ArrowLeft'){
+        const prev = document.getElementById('prevBtn');
+        if(prev) prev.click();
+      }
+    });
+  </script>
+</body>
+</html>
